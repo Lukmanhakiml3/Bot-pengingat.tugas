@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Admin Dashboard - Reminder Bot</title>
+  <style>
+    body{font-family:Arial;margin:20px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border:1px solid #ddd}
+    button{padding:6px 10px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <h2>Admin Dashboard</h2>
+  <p>Masukkan Admin Token:</p>
+  <input id="token" style="width:50%" placeholder="admin token here">
+  <button onclick="load()">Load Reminders</button>
+  <hr>
+  <table id="tbl"><thead><tr><th>ID</th><th>Chat</th><th>Type</th><th>Schedule</th><th>Message</th><th>Active</th><th>Action</th></tr></thead><tbody></tbody></table>
+
+  <script>
+    async function load(){
+      const token = document.getElementById('token').value.trim();
+      const res = await fetch('/api/reminders?admin='+encodeURIComponent(token));
+      if(!res.ok){ alert('Unauthorized or error'); return; }
+      const arr = await res.json();
+      const tbody = document.querySelector('#tbl tbody');
+      tbody.innerHTML = '';
+      arr.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r._id}</td><td>${r.chatId}</td><td>${r.type}</td><td>${r.type==='once'?new Date(r.scheduleDate).toLocaleString():r.cronExpr}</td><td>${r.message}</td><td>${r.active}</td><td><button onclick="del('${r._id}')">Delete</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    async function del(id){
+      const token = document.getElementById('token').value.trim();
+      if(!confirm('Delete?')) return;
+      const res = await fetch('/api/reminders/'+id+'?admin='+encodeURIComponent(token), { method:'DELETE' });
+      if(res.ok){ load(); } else { alert('Failed'); }
+    }
+  </script>
+</body>
+</html>
